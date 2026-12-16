@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BerryBox — Admin Dashboard</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <nav id="navbar" class="navbar"></nav>
+
+  <main class="container">
+    <h1 style="margin-bottom:20px;">Admin Dashboard</h1>
+
+    <section class="panel" style="margin-top:0;">
+      <h2 id="form-title" style="margin-bottom:14px;">Add New Product</h2>
+      <form id="product-form" onsubmit="saveProduct(event)" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px;">
+        <input type="hidden" id="edit-product-id" />
+        <input type="text" id="product-title" placeholder="Product title" required style="padding:10px 12px; border:1px solid var(--border); border-radius:10px;" />
+        <input type="number" id="product-price" placeholder="Price (₹)" min="1" step="any" required style="padding:10px 12px; border:1px solid var(--border); border-radius:10px;" />
+        <input type="number" id="product-stock" placeholder="Stock qty" min="0" required style="padding:10px 12px; border:1px solid var(--border); border-radius:10px;" />
+        <select id="product-category" style="padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface);">
+          <option value="Grocery">Grocery</option>
+          <option value="Electronics">Electronics</option>
+          <option value="Fashion">Fashion</option>
+          <option value="Home">Home</option>
+        </select>
+        <input type="text" id="product-image" placeholder="Image URL (optional)" style="padding:10px 12px; border:1px solid var(--border); border-radius:10px;" />
+        <input type="text" id="product-desc" placeholder="Short product description" style="grid-column:1 / -1; padding:10px 12px; border:1px solid var(--border); border-radius:10px;" />
+        <div style="grid-column:1 / -1; display:flex; gap:10px;">
+          <button type="submit" class="btn">Save Product</button>
+          <button type="button" class="btn btn-secondary" onclick="resetProductForm()">Reset</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2 style="margin-bottom:14px;">Manage Products</h2>
+      <div id="admin-products-grid" class="grid"></div>
+    </section>
+
+    <section class="panel">
+      <h2 style="margin-bottom:14px;">Manage Orders</h2>
+      <div id="admin-orders-list"></div>
+    </section>
+  </main>
+
+  <script src="js/app.js"></script>
+  <script>
+    function resetProductForm() {
+      document.getElementById("edit-product-id").value = "";
+      document.getElementById("product-form").reset();
+      document.getElementById("product-category").value = "Grocery";
+      document.getElementById("form-title").textContent = "Add New Product";
+    }
+
+    async function loadAdminProducts() {
+      const grid = document.getElementById("admin-products-grid");
+      if (!grid) return;
+      try {
+        const res = await fetch(`${API_BASE}/products`);
+        const data = await res.json();
+        const products = Array.isArray(data) ? data : data.products || [];
+        if (!products.length) {
+          grid.innerHTML = `<p class="muted">No products yet.</p>`;
+          return;
+        }
+        grid.innerHTML = products
+          .map((p) => `
+            <div class="card">
+              <div>
+                <span class="badge badge-ok">${p.category || "General"}</span>
+                <h3 style="margin-top:8px;">${p.title || p.name}</h3>
+                <p class="muted" style="margin-top:4px;">${p.description || ""}</p>
+              </div>
+              <div>
+                <div style="margin-bottom:10px;">
+                  <span class="price">₹${Number(p.price).toLocaleString()}</span>
+                  <span class="muted" style="margin-left:8px;">Stock: ${Number(p.stock) || 0}</span>
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <button class="btn btn-secondary" onclick='editProduct(${JSON.stringify(p)})'>Edit</button>
+                  <button class="btn" onclick="deleteAdminProduct('${p._id}')">Delete</button>
+                </div>
+              </div>
+            </div>
+          `)
+          .join("");
+      } catch {
+        grid.innerHTML = `<p class="muted">Failed to load admin products.</p>`;
+      }
+    }
+
+    function editProduct(p) {
+      document.getElementById("edit-product-id").value = p._id;
+      document.getElementById("product-title").value = p.title || p.name || "";
+      document.getElementById("product-price").value = p.price || "";
+      document.getElementById("product-stock").value = p.stock ?? 0;
+      document.getElementById("product-category").value = p.category || "Grocery";
+      document.getElementById("product-image").value = p.image || p.imageUrl || "";
+      document.getElementById("product-desc").value = p.description || "";
+      document.getElementById("form-title").textContent = "Edit Product";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function saveProduct(e) {
+      e.preventDefault();
+      const token = getToken();
+      if (!token) {
+        showToast("Admin login required");
+        return;
+      }
+
+      const id = document.getElementById("edit-product-id").value;
+      const payload = {
+        title: document.getElementById("product-title").value.trim(),
+        price: Number(document.getElementById("product-price").value),
+        stock: Number(document.getElementById("product-stock").value),
+        category: document.getElementById("product-category").value,
+        image: document.getElementById("product-image").value.trim(),
+        description: document.getElementById("product-desc").value.trim()
+      };
+
+      const url = id ? `${API_BASE}/products/${id}` : `${API_BASE}/products`;
+      const method = id ? "PUT" : "POST";
+
+      try {
+        const res = await fetch(url, {
+          method,
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.message || "Could not save product");
+          return;
+        }
+        resetProductForm();
+        loadAdminProducts();
+        showToast(id ? "Product updated!" : "Product added!");
+      } catch {
+        showToast("Network error while saving product");
+      }
+    }
+
+    async function deleteAdminProduct(id) {
+      const token = getToken();
+      if (!token) return;
+      try {
+        const res = await fetch(`${API_BASE}/products/${id}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.ok) {
+          loadAdminProducts();
+          showToast("Product deleted");
+        } else {
+          showToast("Delete failed");
+        }
+      } catch {
+        showToast("Network error");
+      }
+    }
+
+    async function loadAdminOrders() {
+      const list = document.getElementById("admin-orders-list");
+      const token = getToken();
+      if (!list || !token) return;
+
+      try {
+        const res = await fetch(`${API_BASE}/orders`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await res.json();
+        const orders = Array.isArray(data) ? data : data.orders || [];
+        if (!orders.length) {
+          list.innerHTML = `<p class="muted">No orders found yet.</p>`;
+          return;
+        }
+
+        list.innerHTML = orders
+          .map((o) => `
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding:12px 0; border-bottom:1px solid var(--border);">
+              <div>
+                <strong>Order #${o._id.slice(-6)}</strong>
+                <span style="margin-left:8px;">${renderStatusPill(o.status)}</span>
+                <div class="muted">Total: ₹${Number(o.totalAmount || o.total || 0).toLocaleString()} &bull; ${o.shippingAddress || ""}</div>
+              </div>
+              <select onchange="updateOrderStatus('${o._id}', this.value)" style="padding:8px 10px; border:1px solid var(--border); border-radius:8px;">
+                ${["Pending", "Confirmed", "Shipped", "Delivered", "Cancelled"]
+                  .map((st) => `<option value="${st}" ${o.status === st ? "selected" : ""}>${st}</option>`)
+                  .join("")}
+              </select>
+            </div>
+          `)
+          .join("");
+      } catch {
+        list.innerHTML = `<p class="muted">Failed to load orders.</p>`;
+      }
+    }
+
+    async function updateOrderStatus(orderId, status) {
+      const token = getToken();
+      if (!token) return;
+      try {
+        const res = await fetch(`${API_BASE}/orders/${orderId}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ status })
+        });
+        if (res.ok) {
+          loadAdminOrders();
+          showToast(`Order marked ${status}`);
+        } else {
+          showToast("Failed to update status");
+        }
+      } catch {
+        showToast("Network error");
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      loadAdminProducts();
+      loadAdminOrders();
+    });
+  </script>
+</body>
+</html>

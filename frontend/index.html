@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BerryBox — Shop Smart, Live Better</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar: Berry -->
+    <aside class="sidebar">
+      <div>
+        <a href="index.html" class="sidebar-brand">Berry</a>
+        <nav id="sidebar-nav" class="side-nav"></nav>
+
+        <div class="side-section">
+          <div class="side-title">Categories</div>
+          <div id="sidebar-categories" class="side-cat-list"></div>
+        </div>
+      </div>
+
+      <div class="free-del-box">
+        <strong>BerryBox Perks</strong>
+        <p style="margin-top:4px; color:rgba(255,255,255,0.9);">
+          Free delivery above ₹499 &bull; Use code <strong>BERRY10</strong> for 10% off!
+        </p>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <!-- Top Bar + Top Category Strip -->
+      <header class="topbar">
+        <input
+          type="text"
+          id="search-input"
+          class="search-box"
+          placeholder="Search for fashion, dress, footwear, grocery..."
+          oninput="filterProducts()"
+        />
+        <div id="user-badge" class="user-pill">Guest</div>
+      </header>
+
+      <div id="top-category-bar" class="top-cat-pills"></div>
+
+      <div class="top-grid">
+        <section class="hero-banner">
+          <h1>Big Berry Deals,<br />Bigger Smiles!</h1>
+          <p>Fashion, Dress, Footwear, and Fresh Grocery with real discount savings.</p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a href="#products-section" class="btn" style="text-decoration:none;">Shop Now &rarr;</a>
+            <button class="btn btn-secondary" onclick="selectCategory('Fashion')">Explore Fashion</button>
+          </div>
+        </section>
+
+        <div class="right-stack">
+          <div class="side-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>Your Cart</strong>
+              <span id="side-cart-count" class="muted">0 items</span>
+            </div>
+            <div id="side-cart-total" style="font-size:1.45rem; font-weight:800; margin:8px 0;">₹0</div>
+            <a href="#cart-section" class="btn" style="display:block; text-align:center; text-decoration:none;">View Cart &rarr;</a>
+          </div>
+
+          <div class="offer-card">
+            <span style="background:#fde047; color:#1e1035; font-size:0.72rem; font-weight:800; padding:2px 8px; border-radius:999px;">Combo Offer</span>
+            <h3 style="margin-top:8px; font-size:1.1rem;">Dress &amp; Footwear Picks</h3>
+            <p style="font-size:0.84rem; opacity:0.92; margin:4px 0 12px;">Up to 30% off + BERRY10</p>
+            <button class="btn btn-secondary" style="padding:7px 12px; font-size:0.82rem;" onclick="selectCategory('Footwear')">Shop Footwear &rarr;</button>
+          </div>
+        </div>
+      </div>
+
+      <section id="products-section">
+        <div class="section-head">
+          <h2 id="products-heading">Trending Products</h2>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <select id="category-filter" onchange="syncAndFilter()">
+              <option value="all">All Categories</option>
+            </select>
+            <select id="sort-filter" onchange="filterProducts()">
+              <option value="default">Sort: Featured</option>
+              <option value="low-high">Price: Low to High</option>
+              <option value="high-low">Price: High to Low</option>
+            </select>
+            <button class="btn btn-secondary" onclick="resetFilters()">Reset</button>
+          </div>
+        </div>
+        <div id="products-grid" class="grid"></div>
+      </section>
+
+      <section id="cart-section" class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h2>Your Shopping Cart</h2>
+          <button type="button" class="btn btn-secondary" onclick="clearCart()">Clear Cart</button>
+        </div>
+        <div id="delivery-msg" class="muted" style="margin-top:6px;">Add ₹499 for Free Delivery</div>
+        <div class="delivery-bar-wrap">
+          <div id="delivery-bar" class="delivery-bar-fill" style="width:0%;"></div>
+        </div>
+        <div id="cart-items"></div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;">
+          <input
+            type="text"
+            id="promo-input"
+            placeholder="Promo code (try BERRY10)"
+            style="padding:9px 12px; border:1px solid var(--border); border-radius:10px; width:210px;"
+          />
+          <button type="button" class="btn btn-secondary" onclick="applyPromo()">Apply Code</button>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px; padding-top:12px; border-top:1px solid var(--border);">
+          <strong>Final Payable Total</strong>
+          <strong id="cart-total" class="price">₹0</strong>
+        </div>
+
+        <form onsubmit="placeOrder(event)" style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+          <input
+            type="text"
+            id="shipping-address"
+            placeholder="Enter full delivery address..."
+            style="flex:1; min-width:240px; padding:10px 14px; border:1px solid var(--border); border-radius:10px;"
+            required
+          />
+          <button type="submit" class="btn">Place Order</button>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <!-- Quick View Modal -->
+  <div id="quick-modal" class="modal-backdrop" onclick="if(event.target===this) closeQuickView()">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 id="qv-title">Product Details</h3>
+        <button class="btn btn-secondary" style="padding:5px 10px;" onclick="closeQuickView()">&#10005;</button>
+      </div>
+      <img id="qv-img" src="" alt="" style="width:100%; height:220px; object-fit:cover; border-radius:12px; margin-bottom:12px;" />
+      <p id="qv-desc" class="muted" style="margin-bottom:10px;"></p>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <div id="qv-price-wrap"></div>
+        <span id="qv-stock"></span>
+      </div>
+      <button id="qv-add-btn" class="btn" style="width:100%;">Add to Cart</button>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
