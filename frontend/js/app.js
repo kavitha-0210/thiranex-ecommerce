@@ -1,4 +1,4 @@
-const API_BASE = "http://localhost:5000/api";
+const API_BASE = "https://thiranex-ecommerce-h9j0.onrender.com/api";
 const FEATURED_CATEGORIES = [
   "Grocery",
   "Avocado",
